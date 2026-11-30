@@ -53,7 +53,7 @@ Authenticate and authorize the user before choosing their claims, and never sign
 
 | Field         | Values                                                                                        | Default   |
 | ------------- | --------------------------------------------------------------------------------------------- | --------- |
-| `Channels`    | `AllChannels()` or `RestrictedChannels(references...)`: 1–255 ASCII letters, digits, `-`, `_` | required  |
+| `Channels`    | `AllChannels()` or `RestrictedChannels(references...)`: 1–128 ASCII letters, digits, `-`, `_` | required  |
 | `Permissions` | `AllSegments(read, write)` or `RestrictedSegments(claims...)`; none listed denies all         | required  |
 | `Reference`   | the identity peers see in deliveries and presence: nonempty, no colon, CR or LF              | omitted   |
 | `Replay`      | `ReplayBacklog()` for all the server retains, or `ReplayLookback(d)` in whole milliseconds, 0–4294967295 ms | no replay |

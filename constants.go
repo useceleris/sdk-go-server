@@ -15,5 +15,5 @@ const (
 	maximumReplayLookback = 4_294_967_295 * time.Millisecond
 
 	// The longest channel reference the server accepts.
-	maximumChannelReferenceLength = 255
+	maximumChannelReferenceLength = 128
 )

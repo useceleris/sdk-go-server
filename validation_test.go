@@ -19,7 +19,7 @@ func TestClaimsAreValidated(t *testing.T) {
 		{Claims{Channels: RestrictedChannels("ok", ""), Permissions: permissions}, "Invalid claims. Channels.References[1]: Must not be empty."},
 		{Claims{Channels: RestrictedChannels("x:y"), Permissions: permissions}, "Invalid claims. Channels.References[0]: Must contain only ASCII letters, digits, hyphens (-) or underscores (_)."},
 		{Claims{Channels: RestrictedChannels("é"), Permissions: permissions}, "Invalid claims. Channels.References[0]: Must contain only ASCII letters, digits, hyphens (-) or underscores (_)."},
-		{Claims{Channels: RestrictedChannels(strings.Repeat("x", 256)), Permissions: permissions}, "Invalid claims. Channels.References[0]: Must be at most 255 characters."},
+		{Claims{Channels: RestrictedChannels(strings.Repeat("x", 129)), Permissions: permissions}, "Invalid claims. Channels.References[0]: Must be at most 128 characters."},
 		{Claims{Channels: AllChannels(), Permissions: RestrictedSegments(SegmentClaim{SegmentID: "a\n"})}, "Invalid claims. Permissions.Segments[0].SegmentID: Must not contain CR or LF."},
 		{Claims{Channels: AllChannels(), Permissions: RestrictedSegments(SegmentClaim{})}, "Invalid claims. Permissions.Segments[0].SegmentID: Must not be empty."},
 		{Claims{Channels: AllChannels(), Permissions: RestrictedSegments(SegmentClaim{SegmentID: "s\xed\xa0\x80"})}, "Invalid claims. Permissions.Segments[0].SegmentID: Must not contain invalid UTF-8."},
@@ -39,7 +39,7 @@ func TestClaimsAreValidated(t *testing.T) {
 
 func TestValidClaimsAcrossTheirRange(t *testing.T) {
 	valid := []Claims{
-		{Channels: RestrictedChannels("aZ09-_", strings.Repeat("x", 255), "x"), Permissions: RestrictedSegments()},
+		{Channels: RestrictedChannels("aZ09-_", strings.Repeat("x", 128), "x"), Permissions: RestrictedSegments()},
 		{Channels: AllChannels(), Permissions: RestrictedSegments(SegmentClaim{SegmentID: "s:with:colons 😀 \x00 \t"})},
 		{Channels: AllChannels(), Permissions: AllSegments(false, false), Reference: "身分 😀", Replay: ReplayLookback(0)},
 		{Channels: AllChannels(), Permissions: AllSegments(true, false), Replay: ReplayLookback(4294967295 * time.Millisecond)},
