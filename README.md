@@ -164,7 +164,7 @@ Releases follow semantic versioning. Before v1.0.0, a minor release may change t
 
 ## Development
 
-`make check` runs formatting, `go vet`, golangci-lint, govulncheck, module tidiness and the unit suites under the race detector, including the signing vectors and the package checks, which also compile every snippet in this README. `make live` runs the acceptance suites against a real Celeris stack; they read `CELERIS_WS_URL`, `CELERIS_CLIENT_ID` and `CELERIS_SIGNING_SECRET` from a gitignored `.env` or the environment.
+`make check` runs formatting, `go vet`, golangci-lint, govulncheck, module tidiness and the unit suites under the race detector, including the signing vectors and the package checks, which also compile every snippet in this README. `make live` runs the acceptance suites against a real Celeris stack; they read `CELERIS_WS_URL`, `CELERIS_APP_ID`, `CELERIS_CLIENT_ID` and `CELERIS_SIGNING_SECRET` from a gitignored `.env` or the environment.
 
 Read [CONVENTIONS.md](CONVENTIONS.md) before contributing, and [SECURITY.md](SECURITY.md) before reporting a vulnerability.
 

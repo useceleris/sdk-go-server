@@ -155,6 +155,7 @@ func TestMintsCredentialsThroughTheEndpointAndConnectsWithThem(t *testing.T) {
 	}
 
 	client, err := celeris.NewClient(celeris.ClientOptions{
+		AppID:                 os.Getenv("CELERIS_APP_ID"),
 		CredentialProvider:    func(context.Context, celeris.CredentialRequest) (celeris.Credentials, error) { return credentials, nil },
 		BaseURL:               websocketURL(),
 		AllowInsecureLoopback: true,
