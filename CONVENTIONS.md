@@ -17,7 +17,7 @@ Solve the problem in front of you with the simplest structure that stays readabl
 - Delete code in the same change that obsoletes it.
 - Every exported identifier traces to a requirement or a recorded decision in the specifications repository. The surface is pinned in one list in `package_test.go`.
 - Errors are `celeris.ErrConfiguration`, naming every failed field and the rule it broke; never the value, the secret or a wrapped cause.
-- Signing uses only the standard library (`crypto/hmac`, `crypto/sha512`, `encoding/base64`, `encoding/hex`).
+- Signing uses only the standard library (`crypto/hmac`, `crypto/sha256`, `encoding/base64`, `encoding/hex`).
 - Golden vectors are produced by independent implementations, never by the code under test.
 - Before completion, review the full diff for anything deletable without weakening behaviour or tests.
 

@@ -2,7 +2,7 @@ package celerisserver
 
 import (
 	"crypto/hmac"
-	"crypto/sha512"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
@@ -71,7 +71,7 @@ func NewSigner(options SignerOptions) (*Signer, error) {
 	key := []byte(options.SigningSecret)
 
 	digest := func(message []byte) []byte {
-		keyedHash := hmac.New(sha512.New, key)
+		keyedHash := hmac.New(sha256.New, key)
 		keyedHash.Write(message)
 
 		return keyedHash.Sum(nil)
