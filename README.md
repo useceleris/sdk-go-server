@@ -3,7 +3,7 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/useceleris/sdk-go-server.svg)](https://pkg.go.dev/github.com/useceleris/sdk-go-server)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-Mints Celeris credentials on a trusted server. Your server authenticates its user, decides what they may do, and signs those claims; clients connect with the result through [sdk-go-client](https://github.com/useceleris/sdk-go-client) or any other Celeris SDK.
+Mints Celeris credentials on a trusted server, and sends messages over HTTP from it. Your server authenticates its user, decides what they may do, and signs those claims; clients connect with the result through [sdk-go-client](https://github.com/useceleris/sdk-go-client) or any other Celeris SDK.
 
 ## How it fits
 
@@ -11,7 +11,7 @@ Mints Celeris credentials on a trusted server. Your server authenticates its use
 2. The endpoint authenticates the user, decides the claims, and signs them with this module.
 3. The application connects with what came back. It never sees the signing secret.
 
-A trusted backend that consumes realtime itself skips the endpoint and signs its own credentials; see [A backend that consumes realtime](#a-backend-that-consumes-realtime).
+A trusted backend that consumes realtime itself skips the endpoint and signs its own credentials; see [A backend that consumes realtime](#a-backend-that-consumes-realtime). A backend that only sends messages uses HTTP; see [Publish over HTTP](#publish-over-http).
 
 ## Install
 
@@ -19,7 +19,7 @@ A trusted backend that consumes realtime itself skips the endpoint and signs its
 go get github.com/useceleris/sdk-go-server
 ```
 
-Go 1.27 or newer. The package name is `celerisserver`. It requires the client module for the credential types and errors, never the other way round, and signs with the standard library only.
+Go 1.27 or newer. The package name is `celerisserver`. It requires the client module for the credential types and errors, never the other way round. It signs and publishes with the standard library only.
 
 ## Sign credentials
 
@@ -131,9 +131,42 @@ provider, err := celerisserver.NewCredentialProvider(signer, func(_ context.Cont
 
 Pass `provider` as `celeris.ClientOptions.CredentialProvider`. [examples/quickstart](examples/quickstart/main.go) is the whole flow as a program. If the claims function fails or returns invalid claims, the client's `Connect` reports a generic `ErrTransport`; sign the claims directly with `Sign` to see which rule failed.
 
+## Publish over HTTP
+
+A backend sends one message to one segment without a WebSocket. Make a `Publisher` with the app id and the signer's options, then call `HTTPPublish`:
+
+```go
+// From trusted configuration, never from code.
+publisher, err := celerisserver.NewPublisher(celerisserver.PublisherOptions{
+	AppID:         os.Getenv("CELERIS_APP_ID"),
+	ClientID:      os.Getenv("CELERIS_CLIENT_ID"),
+	SigningSecret: os.Getenv("CELERIS_SIGNING_SECRET"),
+})
+
+if err != nil {
+	log.Fatal(err)
+}
+
+result, err := publisher.HTTPPublish(context.Background(), celerisserver.HTTPPublishRequest{
+	Channel:   "room-42",
+	Segment:   "chat",
+	Payload:   []byte("Order 17 shipped"),
+	MessageID: "order-17-shipped",
+	Reference: "billing-service",
+})
+
+if refusal, ok := errors.AsType[*celerisserver.HTTPPublishError](err); ok {
+	log.Fatalf("refused with %d: %s (retry after %d s)", refusal.Status, refusal.ServerMessage, refusal.RetryAfterSeconds)
+}
+```
+
+Each call signs its request with a fresh timestamp. Subscribers receive the payload bytes unchanged. The payload has at least 1 byte. `MessageID` and `Reference` are optional, with 1 to 128 visible ASCII characters each. The server delivers a message id only one time in 120 seconds, so you can send a request again with the same id in that window. Subscribers receive the reference as the token reference of the sender.
+
+An accepted publish gives the message id and the server's RFC 3339 timestamp. A refusal gives an `*HTTPPublishError` with the status, the server's message and the wait time in seconds, or 0 when the server gives none. Its text is fixed and holds nothing that the server sent. A request that does not complete gives the error of `net/http`. The context cancels the request. The publisher never sends a request again by its own choice. It does not follow a redirect: a `3xx` answer is a refusal. Set `BaseURL` only for a local or self-hosted stack. A `Publisher` is safe for concurrent use.
+
 ## Errors
 
-Invalid options or claims fail with `celeris.ErrConfiguration`, naming every field and rule that failed but never the value:
+Invalid options, claims or publish requests fail with `celeris.ErrConfiguration`, naming every field and rule that failed but never the value:
 
 ```go
 _, err = signer.Sign(celerisserver.Claims{
@@ -150,7 +183,7 @@ Every string that is signed must be valid UTF-8. The signed bytes equal the Java
 
 ## Keeping the secret
 
-The signing secret is the trust boundary: keep it on trusted servers, and never ship it, or this module, in an application. A `Signer` keeps the secret only inside the digest it computes, so printing it never shows the secret. `SignerOptions` print as redacted through `fmt` and `slog`, but `fmt` prints a struct's unexported fields one by one, so pass the options to `NewSigner` rather than keeping them in a struct of your own. The package prints and logs nothing.
+The signing secret is the trust boundary: keep it on trusted servers, and never ship it, or this module, in an application. A `Signer` keeps the secret only inside the digest it computes, so printing it never shows the secret. A `Publisher` keeps it the same way. `SignerOptions` and `PublisherOptions` print as redacted through `fmt` and `slog`, but `fmt` prints a struct's unexported fields one by one, so pass the options to `NewSigner` or `NewPublisher` rather than keeping them in a struct of your own. The package prints and logs nothing.
 
 ## Versioning
 
@@ -164,7 +197,7 @@ Releases follow semantic versioning. Before v1.0.0, a minor release may change t
 
 ## Development
 
-`make check` runs formatting, `go vet`, golangci-lint, govulncheck, module tidiness and the unit suites under the race detector, including the signing vectors and the package checks, which also compile every snippet in this README. `make live` runs the acceptance suites against a real Celeris stack; they read `CELERIS_WS_URL`, `CELERIS_APP_ID`, `CELERIS_CLIENT_ID` and `CELERIS_SIGNING_SECRET` from a gitignored `.env` or the environment.
+`make check` runs formatting, `go vet`, golangci-lint, govulncheck, module tidiness and the unit suites under the race detector, including the signing vectors and the package checks, which also compile every snippet in this README. `make live` runs the acceptance suites against a real Celeris stack; they read `CELERIS_WS_URL`, `CELERIS_APP_ID`, `CELERIS_CLIENT_ID` and `CELERIS_SIGNING_SECRET` from a gitignored `.env` or the environment. The HTTP publish test sends to the `http` or `https` form of `CELERIS_WS_URL`.
 
 Read [CONVENTIONS.md](CONVENTIONS.md) before contributing, and [SECURITY.md](SECURITY.md) before reporting a vulnerability.
 

@@ -18,6 +18,7 @@ Solve the problem in front of you with the simplest structure that stays readabl
 - Every exported identifier traces to a requirement or a recorded decision in the specifications repository. The surface is pinned in one list in `package_test.go`.
 - Errors are `celeris.ErrConfiguration`, naming every failed field and the rule it broke; never the value, the secret or a wrapped cause.
 - Signing uses only the standard library (`crypto/hmac`, `crypto/sha256`, `encoding/base64`, `encoding/hex`).
+- The HTTP publish uses only `net/http`, through the package's own transport, and `encoding/json` to read the answer.
 - Golden vectors are produced by independent implementations, never by the code under test.
 - Before completion, review the full diff for anything deletable without weakening behaviour or tests.
 
