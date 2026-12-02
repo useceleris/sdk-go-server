@@ -54,6 +54,7 @@ func lifecycleChannel(t *testing.T, server *httptest.Server, claims ClaimsFunc) 
 	}
 
 	client, err := celeris.NewClient(celeris.ClientOptions{
+		AppID:                 "app_0123456789abcdef0123456789abcdef",
 		CredentialProvider:    provider,
 		BaseURL:               "ws" + strings.TrimPrefix(server.URL, "http"),
 		AllowInsecureLoopback: true,

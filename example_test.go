@@ -65,7 +65,7 @@ func ExampleNewCredentialProvider() {
 		log.Fatal(err)
 	}
 
-	client, err := celeris.NewClient(celeris.ClientOptions{CredentialProvider: provider})
+	client, err := celeris.NewClient(celeris.ClientOptions{AppID: os.Getenv("CELERIS_APP_ID"), CredentialProvider: provider})
 
 	if err != nil {
 		log.Fatal(err)

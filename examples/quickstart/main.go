@@ -3,8 +3,8 @@
 // backend worker, not a browser. The signing secret never leaves this
 // process.
 //
-// Run it with CELERIS_WS_URL, CELERIS_CLIENT_ID and CELERIS_SIGNING_SECRET
-// set.
+// Run it with CELERIS_WS_URL, CELERIS_APP_ID, CELERIS_CLIENT_ID and
+// CELERIS_SIGNING_SECRET set.
 package main
 
 import (
@@ -62,6 +62,7 @@ func run(ctx context.Context) error {
 	}
 
 	client, err := celeris.NewClient(celeris.ClientOptions{
+		AppID:              os.Getenv("CELERIS_APP_ID"),
 		CredentialProvider: provider,
 		BaseURL:            os.Getenv("CELERIS_WS_URL"),
 		// A local ws:// stack; production uses the built-in wss:// endpoint.

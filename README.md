@@ -129,7 +129,7 @@ provider, err := celerisserver.NewCredentialProvider(signer, func(_ context.Cont
 })
 ```
 
-Pass `provider` as `celeris.ClientOptions.CredentialProvider`. [examples/quickstart](examples/quickstart/main.go) is the whole flow as a program. If the claims function fails or returns invalid claims, the client's `Connect` reports a generic `ErrTransport`; sign the claims directly with `Sign` to see which rule failed.
+Pass `provider` as `celeris.ClientOptions.CredentialProvider`, with your app id as `AppID`. [examples/quickstart](examples/quickstart/main.go) is the whole flow as a program. If the claims function fails or returns invalid claims, the client's `Connect` reports a generic `ErrTransport`; sign the claims directly with `Sign` to see which rule failed.
 
 ## Publish over HTTP
 
@@ -196,6 +196,27 @@ Releases follow semantic versioning. Before v1.0.0, a minor release may change t
 - [Authentication](https://useceleris.com/docs/getting-started/authentication), for how credentials work across SDKs
 
 ## Development
+
+The released client has no `AppID` option. Until the client release that has it, this module builds only against a local client checkout that has `AppID`, through a `go.work` file in the folder that holds the two checkouts:
+
+```sh
+git clone https://github.com/useceleris/sdk-go-client
+git clone https://github.com/useceleris/sdk-go-server
+go work init ./sdk-go-client ./sdk-go-server
+```
+
+The `go.work` file is then:
+
+```text
+go 1.27.0
+
+use (
+	./sdk-go-client
+	./sdk-go-server
+)
+```
+
+Do not commit it. The live module has its own `replace` lines, so `make live` runs it with `GOWORK=off`.
 
 `make check` runs formatting, `go vet`, golangci-lint, govulncheck, module tidiness and the unit suites under the race detector, including the signing vectors and the package checks, which also compile every snippet in this README. `make live` runs the acceptance suites against a real Celeris stack; they read `CELERIS_WS_URL`, `CELERIS_APP_ID`, `CELERIS_CLIENT_ID` and `CELERIS_SIGNING_SECRET` from a gitignored `.env` or the environment. The HTTP publish test sends to the `http` or `https` form of `CELERIS_WS_URL`.
 
