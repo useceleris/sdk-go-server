@@ -39,3 +39,28 @@ func TestTheSigningSecretNeverPrints(t *testing.T) {
 		t.Fatalf("slog printed %q", logged.String())
 	}
 } // end function TestTheSigningSecretNeverPrints
+
+func TestThePublisherNeverPrintsTheSigningSecret(t *testing.T) {
+	options := PublisherOptions{AppID: "app_1", ClientID: "synthetic-client", SigningSecret: "synthetic-secret"}
+	publisher, err := NewPublisher(options)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, format := range []string{"%v", "%+v", "%#v", "%s", "%q", "%x", "%d"} {
+		for _, value := range []any{options, &options, *publisher, publisher, []*Publisher{publisher}} {
+			if printed := fmt.Sprintf(format, value); strings.Contains(printed, "synthetic-secret") {
+				t.Fatalf("%s printed %q", format, printed)
+			}
+		}
+	}
+
+	var logged bytes.Buffer
+	slog.New(slog.NewTextHandler(&logged, nil)).Info("setup", "options", options, "publisher", publisher)
+	slog.New(slog.NewJSONHandler(&logged, nil)).Info("setup", "options", options, "publisher", publisher)
+
+	if strings.Contains(logged.String(), "synthetic-secret") {
+		t.Fatalf("slog printed %q", logged.String())
+	}
+} // end function TestThePublisherNeverPrintsTheSigningSecret

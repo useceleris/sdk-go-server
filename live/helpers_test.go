@@ -88,6 +88,15 @@ func websocketURL() string {
 	return os.Getenv("CELERIS_WS_URL")
 } // end function websocketURL
 
+// httpBaseURL is the HTTP side of CELERIS_WS_URL, for the HTTP publish.
+func httpBaseURL() string {
+	if strings.HasPrefix(websocketURL(), "wss:") {
+		return "https:" + strings.TrimPrefix(websocketURL(), "wss:")
+	}
+
+	return "http:" + strings.TrimPrefix(websocketURL(), "ws:")
+} // end function httpBaseURL
+
 func uniqueChannelReference(label string) string {
 	return "goqual-server-" + label + "-" + strconv.FormatInt(time.Now().UnixMilli(), 10) + "-" + strconv.FormatInt(channelCounter.Add(1), 10)
 } // end function uniqueChannelReference

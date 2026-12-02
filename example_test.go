@@ -2,6 +2,7 @@ package celerisserver_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -90,3 +91,48 @@ func ExampleSigner_Sign() {
 	fmt.Println(err)
 	// Output: Invalid claims. Channels.References: Must not repeat a channel reference. Reference: Must not contain a colon, CR or LF.
 } // end function ExampleSigner_Sign
+
+// A backend sends a message to a segment over HTTP, without a WebSocket.
+func ExamplePublisher_HTTPPublish() {
+	// From trusted configuration, never from code.
+	publisher, err := celerisserver.NewPublisher(celerisserver.PublisherOptions{
+		AppID:         os.Getenv("CELERIS_APP_ID"),
+		ClientID:      os.Getenv("CELERIS_CLIENT_ID"),
+		SigningSecret: os.Getenv("CELERIS_SIGNING_SECRET"),
+	})
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	result, err := publisher.HTTPPublish(context.Background(), celerisserver.HTTPPublishRequest{
+		Channel:   "room-42",
+		Segment:   "chat",
+		Payload:   []byte("Order 17 shipped"),
+		MessageID: "order-17-shipped",
+		Reference: "billing-service",
+	})
+
+	if refusal, ok := errors.AsType[*celerisserver.HTTPPublishError](err); ok {
+		log.Fatalf("refused with %d: %s (retry after %d s)", refusal.Status, refusal.ServerMessage, refusal.RetryAfterSeconds)
+	}
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	log.Println("sent", result.MessageID)
+} // end function ExamplePublisher_HTTPPublish
+
+// Invalid options name each field and rule, never the value.
+func ExampleNewPublisher() {
+	_, err := celerisserver.NewPublisher(celerisserver.PublisherOptions{
+		AppID:         "app-42",
+		ClientID:      "client",
+		SigningSecret: "secret",
+		BaseURL:       "https://realtime.example.com/?region=eu",
+	})
+
+	fmt.Println(err)
+	// Output: Invalid publisher options. AppID: Must contain only ASCII letters, digits or underscores (_). BaseURL: Must not contain a username, a password, a query string or a fragment.
+} // end function ExampleNewPublisher

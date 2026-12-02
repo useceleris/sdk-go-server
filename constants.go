@@ -16,4 +16,14 @@ const (
 
 	// The longest channel reference the server accepts.
 	maximumChannelReferenceLength = 128
+
+	// The publisher's base URL when the options give none.
+	defaultBaseURL = "https://realtime.useceleris.com"
+
+	// The server accepts an X-Celeris-Message-Id and an X-Celeris-Reference
+	// of 1 to 128 visible ASCII characters.
+	maximumPublishHeaderLength = 128
+
+	// The largest integer that a JSON number holds exactly.
+	maximumSafeInteger = 1<<53 - 1
 )

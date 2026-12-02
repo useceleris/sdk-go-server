@@ -88,15 +88,10 @@ func (signer *Signer) Sign(claims Claims) (celeris.Credentials, error) {
 		return celeris.Credentials{}, err
 	}
 
-	moment := signer.clock()
+	timestamp, err := clockTimestamp(signer.clock)
 
-	// Seconds first: UnixMilli is undefined for times outside its range, which
-	// could otherwise wrap into the valid window.
-	seconds := moment.Unix()
-	timestamp := moment.UnixMilli()
-
-	if seconds < 0 || seconds > maximumTimestamp/1000 || timestamp < 1 || timestamp > maximumTimestamp {
-		return celeris.Credentials{}, &celeris.Error{Code: celeris.ErrConfiguration, Message: "Invalid timestamp from Clock. Must be between 1 and 253402300799999 milliseconds."}
+	if err != nil {
+		return celeris.Credentials{}, err
 	}
 
 	payload := base64.StdEncoding.EncodeToString(appendTokenPayload(nil, timestamp, claims))
