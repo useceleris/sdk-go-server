@@ -17,6 +17,9 @@ const (
 	// The longest channel reference the server accepts.
 	maximumChannelReferenceLength = 128
 
+	// Matches MAX_CLIENT_ID_LENGTH in celeris-realtime.
+	maximumClientIDBytes = 128
+
 	// The publisher's base URL when the options give none.
 	defaultBaseURL = "https://realtime.useceleris.com"
 

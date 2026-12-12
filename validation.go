@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	celeris "github.com/useceleris/sdk-go-client"
@@ -16,7 +17,7 @@ import (
 func validateSignerOptions(options SignerOptions) error {
 	var failures []string
 
-	if rule := colonFreeIdentifierRule(options.ClientID); rule != "" {
+	if rule := clientIDRule(options.ClientID); rule != "" {
 		failures = append(failures, failure("ClientID", rule))
 	}
 
@@ -30,7 +31,7 @@ func validateSignerOptions(options SignerOptions) error {
 func validatePublisherOptions(options PublisherOptions) error {
 	var failures []string
 
-	if rule := colonFreeIdentifierRule(options.ClientID); rule != "" {
+	if rule := clientIDRule(options.ClientID); rule != "" {
 		failures = append(failures, failure("ClientID", rule))
 	}
 
@@ -58,7 +59,7 @@ func validateHTTPPublishRequest(request HTTPPublishRequest) error {
 		failures = append(failures, failure("Channel", rule))
 	}
 
-	if rule := identifierRule(request.Segment); rule != "" {
+	if rule := publishSegmentRule(request.Segment); rule != "" {
 		failures = append(failures, failure("Segment", rule))
 	}
 
@@ -184,6 +185,18 @@ func identifierRule(identifier string) string {
 	return ""
 } // end function identifierRule
 
+func publishSegmentRule(segment string) string {
+	if rule := identifierRule(segment); rule != "" {
+		return rule
+	}
+
+	if strings.IndexFunc(segment, unicode.IsControl) >= 0 {
+		return "Must not contain control characters"
+	}
+
+	return ""
+} // end function publishSegmentRule
+
 func colonFreeIdentifierRule(identifier string) string {
 	if rule := textRule(identifier); rule != "" {
 		return rule
@@ -195,6 +208,18 @@ func colonFreeIdentifierRule(identifier string) string {
 
 	return ""
 } // end function colonFreeIdentifierRule
+
+func clientIDRule(clientID string) string {
+	if rule := colonFreeIdentifierRule(clientID); rule != "" {
+		return rule
+	}
+
+	if len(clientID) > maximumClientIDBytes {
+		return "Must be at most 128 UTF-8 bytes"
+	}
+
+	return ""
+} // end function clientIDRule
 
 func channelReferenceRule(reference string) string {
 	if reference == "" {

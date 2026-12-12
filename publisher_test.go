@@ -439,6 +439,7 @@ func TestPublisherOptionsAreValidated(t *testing.T) {
 	}{
 		{func(options *PublisherOptions) { options.ClientID = "" }, "Invalid publisher options. ClientID: Must not be empty."},
 		{func(options *PublisherOptions) { options.ClientID = "client:one" }, "Invalid publisher options. ClientID: Must not contain a colon, CR or LF."},
+		{func(options *PublisherOptions) { options.ClientID = strings.Repeat("c", 129) }, "Invalid publisher options. ClientID: Must be at most 128 UTF-8 bytes."},
 		{func(options *PublisherOptions) { options.SigningSecret = "" }, "Invalid publisher options. SigningSecret: Must not be empty."},
 		{func(options *PublisherOptions) { options.BaseURL = "wss://realtime.example.com" }, "Invalid publisher options. BaseURL: Must be an absolute http or https URL."},
 		{func(options *PublisherOptions) { options.BaseURL = "/celeris" }, "Invalid publisher options. BaseURL: Must be an absolute http or https URL."},
@@ -479,6 +480,7 @@ func TestInvalidPublishRequestsAreRefusedBeforeAnyRequest(t *testing.T) {
 		{func(request *HTTPPublishRequest) { request.Channel = strings.Repeat("c", 129) }, "Invalid HTTP publish request. Channel: Must be at most 128 characters."},
 		{func(request *HTTPPublishRequest) { request.Segment = "" }, "Invalid HTTP publish request. Segment: Must not be empty."},
 		{func(request *HTTPPublishRequest) { request.Segment = "chat\nroom" }, "Invalid HTTP publish request. Segment: Must not contain CR or LF."},
+		{func(request *HTTPPublishRequest) { request.Segment = "chat\troom" }, "Invalid HTTP publish request. Segment: Must not contain control characters."},
 		{func(request *HTTPPublishRequest) { request.Segment = "chat\xff" }, "Invalid HTTP publish request. Segment: Must not contain invalid UTF-8."},
 		{func(request *HTTPPublishRequest) { request.Payload = nil }, "Invalid HTTP publish request. Payload: Must not be empty."},
 		{func(request *HTTPPublishRequest) { request.Payload = []byte("") }, "Invalid HTTP publish request. Payload: Must not be empty."},
