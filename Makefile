@@ -1,6 +1,7 @@
 # Checks this module. Run from the repository root:
 #
-#   make check   formatting, vet, lint, vulnerabilities, tidiness and the unit suites
+#   make check   formatting, vet, lint, vulnerabilities, tidiness and the unit
+#                suites, with vet and lint on the live suites too
 #   make live    the acceptance suites against a real Celeris stack, from .env
 #
 # Releasing is pushing a version tag, after the client version it requires is
@@ -18,6 +19,7 @@ check:
 	go run $(GOVULNCHECK) ./...
 	go mod verify
 	go test -race -count=1 -v ./...
+	cd live && GOWORK=off go vet ./... && GOWORK=off go run $(GOLANGCI_LINT) run ./...
 
 live:
 	cd live && GOWORK=off go vet ./... && GOWORK=off go test -race -count=1 -timeout 15m ./...
