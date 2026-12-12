@@ -14,8 +14,11 @@ concurrency:
 
 jobs:
   # The whole check on every supported Go, each toolchain used as installed.
-  # No service stack: the live suites run against a private stack. The client
-  # module resolves from the module proxy at the version go.mod requires.
+  # No service stack: the live suites run against a private stack. The released
+  # client has no AppID option, so a go.work next to the two checkouts puts the
+  # client checkout in place of the version that go.mod requires. The live
+  # module runs with GOWORK=off and finds the client through its own replace
+  # line, ../../sdk-go-client.
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -27,8 +30,35 @@ jobs:
       GOTOOLCHAIN: local
     steps:
       - uses: actions/checkout@v7
+        with:
+          path: sdk-go-server
+      # The client checkout uses the branch of the same name when the client
+      # repository has it, else the client's default branch.
+      - name: Pick the client branch
+        id: client-ref
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          status=0
+          git ls-remote --exit-code --heads https://github.com/useceleris/sdk-go-client "refs/heads/$BRANCH" > /dev/null || status=$?
+          if [ "$status" -eq 0 ]; then
+            echo "ref=$BRANCH" >> "$GITHUB_OUTPUT"
+          elif [ "$status" -ne 2 ]; then
+            exit "$status"
+          fi
+      - uses: actions/checkout@v7
+        with:
+          repository: useceleris/sdk-go-client
+          ref: ${{ steps.client-ref.outputs.ref }}
+          path: sdk-go-client
       - uses: actions/setup-go@v7
         with:
           go-version: ${{ matrix.go }}
+          cache-dependency-path: |
+            sdk-go-server/go.sum
+            sdk-go-server/live/go.sum
+            sdk-go-client/go.sum
       - run: go version
+      - run: go work init ./sdk-go-client ./sdk-go-server
       - run: make check
+        working-directory: sdk-go-server
