@@ -29,4 +29,8 @@ const (
 
 	// The largest integer that a JSON number holds exactly.
 	maximumSafeInteger = 1<<53 - 1
+
+	// The largest difference in seconds between the clock and the signed
+	// time of a webhook delivery, when the caller gives none.
+	defaultWebhookToleranceSeconds = 300
 )

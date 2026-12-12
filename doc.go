@@ -10,5 +10,8 @@
 // A [Publisher] sends a message to a segment over HTTP, without a WebSocket,
 // with a request that it signs for each call.
 //
+// [VerifyWebhook] checks that a webhook delivery comes from Celeris and is
+// recent, before your server reads its events.
+//
 // Never ship the signing secret, or this package, to a client.
 package celerisserver

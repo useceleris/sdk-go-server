@@ -2,9 +2,12 @@ package celerisserver_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
+	"net/http"
 	"os"
 	"time"
 
@@ -136,3 +139,50 @@ func ExampleNewPublisher() {
 	fmt.Println(err)
 	// Output: Invalid publisher options. AppID: Must contain only ASCII letters, digits or underscores (_). BaseURL: Must not contain a username, a password, a query string or a fragment.
 } // end function ExampleNewPublisher
+
+// A webhook endpoint checks each delivery before it reads the events.
+func ExampleVerifyWebhook() {
+	http.HandleFunc("POST /celeris-webhooks", func(writer http.ResponseWriter, request *http.Request) {
+		// Verify the raw body before you decode it.
+		body, err := io.ReadAll(request.Body)
+
+		if err != nil {
+			http.Error(writer, "invalid request", http.StatusBadRequest)
+
+			return
+		}
+
+		err = celerisserver.VerifyWebhook(celerisserver.WebhookVerification{
+			SignatureHeader: request.Header.Get("Celeris-Signature"),
+			Body:            body,
+			Secret:          os.Getenv("CELERIS_WEBHOOK_SECRET"),
+		})
+
+		if err != nil {
+			http.Error(writer, "invalid signature", http.StatusBadRequest)
+
+			return
+		}
+
+		var delivery struct {
+			Events []struct {
+				ID        string          `json:"id"`
+				Type      string          `json:"type"`
+				CreatedAt int64           `json:"created_at"`
+				Data      json.RawMessage `json:"data"`
+			} `json:"events"`
+		}
+
+		if err := json.Unmarshal(body, &delivery); err != nil {
+			http.Error(writer, "invalid body", http.StatusBadRequest)
+
+			return
+		}
+
+		for _, event := range delivery.Events {
+			log.Println("received", event.Type, event.ID)
+		}
+
+		writer.WriteHeader(http.StatusNoContent)
+	})
+} // end function ExampleVerifyWebhook

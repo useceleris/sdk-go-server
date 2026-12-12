@@ -3,7 +3,7 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/useceleris/sdk-go-server.svg)](https://pkg.go.dev/github.com/useceleris/sdk-go-server)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-Mints Celeris credentials on a trusted server, and sends messages over HTTP from it. Your server authenticates its user, decides what they may do, and signs those claims; clients connect with the result through [sdk-go-client](https://github.com/useceleris/sdk-go-client) or any other Celeris SDK.
+Mints Celeris credentials on a trusted server, sends messages over HTTP from it, and verifies the webhook deliveries that it receives. Your server authenticates its user, decides what they may do, and signs those claims; clients connect with the result through [sdk-go-client](https://github.com/useceleris/sdk-go-client) or any other Celeris SDK.
 
 ## How it fits
 
@@ -164,6 +164,60 @@ Each call signs its request with a fresh timestamp. Subscribers receive the payl
 
 An accepted publish gives the message id and the server's RFC 3339 timestamp. A refusal gives an `*HTTPPublishError` with the status, the server's message and the wait time in seconds, or 0 when the server gives none. Its text is fixed and holds nothing that the server sent. A request that does not complete gives the error of `net/http`. The context cancels the request. The publisher never sends a request again by its own choice. It does not follow a redirect: a `3xx` answer is a refusal. Set `BaseURL` only for a local or self-hosted stack. A `Publisher` is safe for concurrent use.
 
+## Verify webhooks
+
+Celeris signs each webhook delivery with the secret of the endpoint. Read the raw body, then give it and the `Celeris-Signature` header to `VerifyWebhook` before you decode the JSON:
+
+```go
+http.HandleFunc("POST /celeris-webhooks", func(writer http.ResponseWriter, request *http.Request) {
+	// Verify the raw body before you decode it.
+	body, err := io.ReadAll(request.Body)
+
+	if err != nil {
+		http.Error(writer, "invalid request", http.StatusBadRequest)
+
+		return
+	}
+
+	err = celerisserver.VerifyWebhook(celerisserver.WebhookVerification{
+		SignatureHeader: request.Header.Get("Celeris-Signature"),
+		Body:            body,
+		Secret:          os.Getenv("CELERIS_WEBHOOK_SECRET"),
+	})
+
+	if err != nil {
+		http.Error(writer, "invalid signature", http.StatusBadRequest)
+
+		return
+	}
+
+	var delivery struct {
+		Events []struct {
+			ID        string          `json:"id"`
+			Type      string          `json:"type"`
+			CreatedAt int64           `json:"created_at"`
+			Data      json.RawMessage `json:"data"`
+		} `json:"events"`
+	}
+
+	if err := json.Unmarshal(body, &delivery); err != nil {
+		http.Error(writer, "invalid body", http.StatusBadRequest)
+
+		return
+	}
+
+	for _, event := range delivery.Events {
+		log.Println("received", event.Type, event.ID)
+	}
+
+	writer.WriteHeader(http.StatusNoContent)
+})
+```
+
+`VerifyWebhook` returns nil for a valid delivery. It refuses a delivery with a `*WebhookVerificationError`, whose `Reason` is `WebhookMalformedHeader`, `WebhookSignatureMismatch` or `WebhookTimestampOutsideTolerance`. Its text is fixed and holds no header, signature, body or secret. An empty secret or a negative `ToleranceSeconds` gives `celeris.ErrConfiguration`.
+
+The signed time must be at most 300 seconds from the clock. Set `ToleranceSeconds` to change this limit. The value 0 means 300 seconds, so a tolerance of 0 is not available. The function makes no network call.
+
 ## Errors
 
 Invalid options, claims or publish requests fail with `celeris.ErrConfiguration`, naming every field and rule that failed but never the value:
@@ -218,7 +272,7 @@ use (
 
 Do not commit it. The live module has its own `replace` lines, so `make live` runs it with `GOWORK=off`.
 
-`make check` runs formatting, `go vet`, golangci-lint, govulncheck, module tidiness and the unit suites under the race detector, including the signing vectors and the package checks, which also compile every snippet in this README. `make live` runs the acceptance suites against a real Celeris stack; they read `CELERIS_WS_URL`, `CELERIS_APP_ID`, `CELERIS_CLIENT_ID` and `CELERIS_SIGNING_SECRET` from a gitignored `.env` or the environment. The HTTP publish test sends to the `http` or `https` form of `CELERIS_WS_URL`.
+`make check` runs formatting, `go vet`, golangci-lint, govulncheck, module tidiness and the unit suites under the race detector, including the signing vectors and the package checks, which also compile every snippet in this README. `make live` runs the acceptance suites against a real Celeris stack; they read `CELERIS_WS_URL`, `CELERIS_APP_ID`, `CELERIS_CLIENT_ID`, `CELERIS_SIGNING_SECRET`, `CELERIS_WEBHOOK_SECRET` and `CELERIS_WEBHOOK_PORT` from a gitignored `.env` or the environment. The HTTP publish test sends to the `http` or `https` form of `CELERIS_WS_URL`. The webhook test needs a webhook endpoint of the app with the `message` event and the URL `http://host.docker.internal:{port}/celeris-webhooks`; `CELERIS_WEBHOOK_SECRET` is its secret and `CELERIS_WEBHOOK_PORT` is its port. `celeris-sdk-specs/docs/dev-stack.md` shows how to make the endpoint on the local dev stack.
 
 Read [CONVENTIONS.md](CONVENTIONS.md) before contributing, and [SECURITY.md](SECURITY.md) before reporting a vulnerability.
 
