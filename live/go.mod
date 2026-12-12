@@ -1,7 +1,7 @@
 // The acceptance suites, against a real Celeris stack.
 module github.com/useceleris/sdk-go-server/live
 
-go 1.27.0
+go 1.25.0
 
 require (
 	github.com/useceleris/sdk-go-client v1.1.0

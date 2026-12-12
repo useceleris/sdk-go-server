@@ -147,7 +147,8 @@ func TestDeniesAReadOnlyRestrictedSegmentsPublish(t *testing.T) {
 
 	denial := waitFor(t, readOnly.Events().OnError, serverErrorOfType(celeris.PermissionDeniedError), "the PermissionDeniedError frame", 15*time.Second)
 
-	serverError, ok := errors.AsType[*celeris.ServerError](denial)
+	var serverError *celeris.ServerError
+	ok := errors.As(denial, &serverError)
 
 	if !ok || serverError.SubType != "PUB" || serverError.Resource != "chat" || readOnly.State() != celeris.StateConnected {
 		t.Fatalf("denial %v", denial)

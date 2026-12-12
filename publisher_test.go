@@ -305,7 +305,8 @@ func refusal(t *testing.T, answer http.HandlerFunc) *HTTPPublishError {
 
 	baseURL, requests := loopbackServer(t, answer)
 	_, err := testPublisher(t, testPublisherOptions(baseURL)).HTTPPublish(t.Context(), testMessage)
-	publishError, ok := errors.AsType[*HTTPPublishError](err)
+	var publishError *HTTPPublishError
+	ok := errors.As(err, &publishError)
 
 	if !ok {
 		t.Fatalf("got %v, want an HTTPPublishError", err)
@@ -420,7 +421,9 @@ func TestPublishPassesTheHTTPClientsErrorThroughUnchanged(t *testing.T) {
 
 	_, err := testPublisher(t, testPublisherOptions(baseURL)).HTTPPublish(t.Context(), testMessage)
 
-	if urlError, ok := errors.AsType[*url.Error](err); !ok || urlError.Op != "Post" {
+	var urlError *url.Error
+
+	if !errors.As(err, &urlError) || urlError.Op != "Post" {
 		t.Fatalf("got %#v, want the *url.Error of net/http", err)
 	}
 

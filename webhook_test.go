@@ -52,7 +52,8 @@ func testVerification(header string) WebhookVerification {
 func assertWebhookReason(t *testing.T, err error, reason WebhookVerificationReason) {
 	t.Helper()
 
-	verificationError, ok := errors.AsType[*WebhookVerificationError](err)
+	var verificationError *WebhookVerificationError
+	ok := errors.As(err, &verificationError)
 
 	if !ok || verificationError.Reason != reason {
 		t.Fatalf("got %v, want the reason %s", err, reason)
@@ -396,7 +397,8 @@ func TestWebhookDeliveryExamples(t *testing.T) {
 		}
 
 		reason, known := reasons[example.Expect]
-		verificationError, ok := errors.AsType[*WebhookVerificationError](err)
+		var verificationError *WebhookVerificationError
+		ok := errors.As(err, &verificationError)
 
 		if !known || !ok || verificationError.Reason != reason {
 			t.Errorf("%s: got %v, want the reason %s", example.Name, err, example.Expect)

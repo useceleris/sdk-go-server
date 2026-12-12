@@ -116,7 +116,9 @@ func ExamplePublisher_HTTPPublish() {
 		Reference: "billing-service",
 	})
 
-	if refusal, ok := errors.AsType[*celerisserver.HTTPPublishError](err); ok {
+	var refusal *celerisserver.HTTPPublishError
+
+	if errors.As(err, &refusal) {
 		log.Fatalf("refused with %d: %s (retry after %d s)", refusal.Status, refusal.ServerMessage, refusal.RetryAfterSeconds)
 	}
 

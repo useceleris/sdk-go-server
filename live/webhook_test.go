@@ -144,7 +144,8 @@ func TestDeliversAWebhookForAnHTTPPublishThatVerifies(t *testing.T) {
 	verification.Body = bytes.Clone(received.body)
 	verification.Body[0] ^= 1
 	err = celerisserver.VerifyWebhook(verification)
-	refusal, ok := errors.AsType[*celerisserver.WebhookVerificationError](err)
+	var refusal *celerisserver.WebhookVerificationError
+	ok := errors.As(err, &refusal)
 
 	if !ok || refusal.Reason != celerisserver.WebhookSignatureMismatch {
 		t.Fatalf("a changed body gave %v", err)

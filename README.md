@@ -19,7 +19,7 @@ A trusted backend that consumes realtime itself skips the endpoint and signs its
 go get github.com/useceleris/sdk-go-server
 ```
 
-Go 1.27 or newer. The package name is `celerisserver`. It requires the client module for the credential types and errors, never the other way round. It signs and publishes with the standard library only.
+Go 1.25 or newer. The package name is `celerisserver`. It requires the client module for the credential types and errors, never the other way round. It signs and publishes with the standard library only.
 
 ## Sign credentials
 
@@ -155,7 +155,9 @@ result, err := publisher.HTTPPublish(context.Background(), celerisserver.HTTPPub
 	Reference: "billing-service",
 })
 
-if refusal, ok := errors.AsType[*celerisserver.HTTPPublishError](err); ok {
+var refusal *celerisserver.HTTPPublishError
+
+if errors.As(err, &refusal) {
 	log.Fatalf("refused with %d: %s (retry after %d s)", refusal.Status, refusal.ServerMessage, refusal.RetryAfterSeconds)
 }
 ```
@@ -257,17 +259,20 @@ The released client has no `AppID` option. Until the client release that has it,
 git clone https://github.com/useceleris/sdk-go-client
 git clone https://github.com/useceleris/sdk-go-server
 go work init ./sdk-go-client ./sdk-go-server
+go work edit -replace github.com/useceleris/sdk-go-client@v1.1.0=./sdk-go-client
 ```
 
-The `go.work` file is then:
+The `replace` line is necessary on Go 1.25 and 1.26, because the client version that `go.mod` requires needs Go 1.27. Made with Go 1.25.14, the `go.work` file is then:
 
 ```text
-go 1.27.0
+go 1.25.14
 
 use (
 	./sdk-go-client
 	./sdk-go-server
 )
+
+replace github.com/useceleris/sdk-go-client v1.1.0 => ./sdk-go-client
 ```
 
 Do not commit it. The live module has its own `replace` lines, so `make live` runs it with `GOWORK=off`.

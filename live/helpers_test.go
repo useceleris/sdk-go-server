@@ -230,7 +230,8 @@ func nextMessage(t *testing.T, handle *celeris.Segment, predicate func(delivery)
 
 func serverErrorOfType(errorType celeris.ServerErrorType) func(error) bool {
 	return func(err error) bool {
-		serverError, ok := errors.AsType[*celeris.ServerError](err)
+		var serverError *celeris.ServerError
+		ok := errors.As(err, &serverError)
 
 		return ok && serverError.Type == errorType
 	}

@@ -75,7 +75,8 @@ func TestRefusesAnHTTPPublishForAnotherAppsID(t *testing.T) {
 		Payload: []byte("refused"),
 	})
 
-	refusal, ok := errors.AsType[*celerisserver.HTTPPublishError](err)
+	var refusal *celerisserver.HTTPPublishError
+	ok := errors.As(err, &refusal)
 
 	if !ok || refusal.Status != 403 || refusal.ServerMessage != "API key is not for this app id" {
 		t.Fatalf("got %v", err)
