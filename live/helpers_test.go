@@ -26,9 +26,9 @@ var channelCounter atomic.Int64
 func TestMain(m *testing.M) {
 	loadEnvironment("../.env")
 
-	for _, name := range []string{"CELERIS_WS_URL", "CELERIS_APP_ID", "CELERIS_CLIENT_ID", "CELERIS_SIGNING_SECRET"} {
+	for _, name := range []string{"CELERIS_WS_URL", "CELERIS_APP_ID", "CELERIS_CLIENT_ID", "CELERIS_SIGNING_SECRET", "CELERIS_WEBHOOK_SECRET", "CELERIS_WEBHOOK_PORT"} {
 		if os.Getenv(name) == "" {
-			fmt.Fprintln(os.Stderr, name+" not set. Put CELERIS_WS_URL, CELERIS_APP_ID, CELERIS_CLIENT_ID and CELERIS_SIGNING_SECRET in the repository's .env (gitignored) or the environment.")
+			fmt.Fprintln(os.Stderr, name+" not set. Put CELERIS_WS_URL, CELERIS_APP_ID, CELERIS_CLIENT_ID, CELERIS_SIGNING_SECRET, CELERIS_WEBHOOK_SECRET and CELERIS_WEBHOOK_PORT in the repository's .env (gitignored) or the environment.")
 			os.Exit(1)
 		}
 	}
