@@ -17,12 +17,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # The workflow file lives on main so that GitHub can dispatch it. A release
-  # runs only from the reviewed release branch. The version tag is the release.
+  # A maintainer starts this workflow manually, from main only. The version
+  # tag is the release.
   # No go.work: the module builds against the client version that go.mod
   # requires, from the Go module proxy, so the client must be released first.
   release-version:
-    if: github.ref == 'refs/heads/release'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -97,7 +97,7 @@ jobs:
   # the module supports. The live module finds the client through its replace
   # line, ../../sdk-go-client, so the client checkout is the released tag.
   check:
-    if: github.ref == 'refs/heads/release'
+    if: github.ref == 'refs/heads/main'
     needs: release-version
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -126,7 +126,7 @@ jobs:
         working-directory: sdk-go-server
 
   floor:
-    if: github.ref == 'refs/heads/release'
+    if: github.ref == 'refs/heads/main'
     needs: release-version
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -147,7 +147,7 @@ jobs:
       - run: go test -race -count=1 ./...
 
   publish:
-    if: github.ref == 'refs/heads/release'
+    if: github.ref == 'refs/heads/main'
     needs: [release-version, check, floor]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
