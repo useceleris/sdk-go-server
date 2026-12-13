@@ -19,8 +19,8 @@ import (
 )
 
 // exampleEnvironment is the environment for go run in the repository root.
-// It drops GOWORK, so a local workspace can stand in for a client version
-// that is not published yet.
+// It drops GOWORK, so a local workspace can stand in for a client change
+// that is not released.
 func exampleEnvironment(extra ...string) []string {
 	var environment []string
 

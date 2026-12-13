@@ -253,26 +253,12 @@ Releases follow semantic versioning. Before v1.0.0, a minor release may change t
 
 ## Development
 
-The client version that `go.mod` requires, `v2.0.0`, is not published yet. Until it is, this module builds only against a local client checkout, through a `go.work` file in the folder that holds the two checkouts:
+To work against a client change that is not released, put a `go.work` file in the folder that holds the two checkouts:
 
 ```sh
 git clone https://github.com/useceleris/sdk-go-client
 git clone https://github.com/useceleris/sdk-go-server
 go work init ./sdk-go-client ./sdk-go-server
-go work edit -replace github.com/useceleris/sdk-go-client/v2@v2.0.0=./sdk-go-client
-```
-
-Made with Go 1.25.14, the `go.work` file is then:
-
-```text
-go 1.25.14
-
-use (
-	./sdk-go-client
-	./sdk-go-server
-)
-
-replace github.com/useceleris/sdk-go-client/v2 v2.0.0 => ./sdk-go-client
 ```
 
 Do not commit it. The live module has its own `replace` lines, so `make live` runs it with `GOWORK=off`.

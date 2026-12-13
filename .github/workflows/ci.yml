@@ -14,11 +14,11 @@ concurrency:
 
 jobs:
   # The whole check on the newest Go, used as installed.
-  # No service stack: the live suites run against a private stack. The client
-  # version that go.mod requires is not published yet, so a go.work next to the
-  # two checkouts replaces that exact version with the client checkout. The live
-  # module runs with GOWORK=off and finds the client through its own replace
-  # line, ../../sdk-go-client.
+  # No service stack: the live suites run against a private stack. A go.work
+  # next to the two checkouts builds the module against the client checkout, so
+  # a change that needs a client change of the same branch is tested with it.
+  # The live module runs with GOWORK=off and finds the client through its own
+  # replace line, ../../sdk-go-client.
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -61,17 +61,13 @@ jobs:
             sdk-go-client/go.sum
       - run: go version
       - run: go work init ./sdk-go-client ./sdk-go-server
-      - name: Replace the required client version
-        run: |
-          version=$(go mod edit -json sdk-go-server/go.mod | jq -r '.Require[] | select(.Path == "github.com/useceleris/sdk-go-client/v2") | .Version')
-          go work edit -replace "github.com/useceleris/sdk-go-client/v2@$version=./sdk-go-client"
       - run: make check
         working-directory: sdk-go-server
 
   # Vet and the unit suites on the older Go versions the module supports. No
   # lint or vulnerability scan: the pinned lint may not build on an older Go,
   # and the scan reports standard-library advisories that only a newer Go fixes.
-  # The go.work replaces the required client version, as in the check job.
+  # The go.work uses the client checkout, as in the check job.
   floor:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -113,10 +109,6 @@ jobs:
             sdk-go-client/go.sum
       - run: go version
       - run: go work init ./sdk-go-client ./sdk-go-server
-      - name: Replace the required client version
-        run: |
-          version=$(go mod edit -json sdk-go-server/go.mod | jq -r '.Require[] | select(.Path == "github.com/useceleris/sdk-go-client/v2") | .Version')
-          go work edit -replace "github.com/useceleris/sdk-go-client/v2@$version=./sdk-go-client"
       - run: go vet ./...
         working-directory: sdk-go-server
       - run: go test -race -count=1 ./...
