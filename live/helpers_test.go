@@ -8,7 +8,6 @@ import (
 	"net"
 	"net/url"
 	"os"
-	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -16,11 +15,9 @@ import (
 	"testing"
 	"time"
 
-	celeris "github.com/useceleris/sdk-go-client"
-	celerisserver "github.com/useceleris/sdk-go-server"
+	celeris "github.com/useceleris/sdk-go-client/v2"
+	celerisserver "github.com/useceleris/sdk-go-server/v2"
 )
-
-var generatedMessageID = regexp.MustCompile("^[0-9a-f]{32}$")
 
 var channelCounter atomic.Int64
 
@@ -29,9 +26,9 @@ var channelCounter atomic.Int64
 func TestMain(m *testing.M) {
 	loadEnvironment("../.env")
 
-	for _, name := range []string{"CELERIS_WS_URL", "CELERIS_CLIENT_ID", "CELERIS_SIGNING_SECRET"} {
+	for _, name := range []string{"CELERIS_WS_URL", "CELERIS_APP_ID", "CELERIS_CLIENT_ID", "CELERIS_SIGNING_SECRET", "CELERIS_WEBHOOK_SECRET", "CELERIS_WEBHOOK_PORT"} {
 		if os.Getenv(name) == "" {
-			fmt.Fprintln(os.Stderr, name+" not set. Put CELERIS_WS_URL, CELERIS_CLIENT_ID and CELERIS_SIGNING_SECRET in the repository's .env (gitignored) or the environment.")
+			fmt.Fprintln(os.Stderr, name+" not set. Put CELERIS_WS_URL, CELERIS_APP_ID, CELERIS_CLIENT_ID, CELERIS_SIGNING_SECRET, CELERIS_WEBHOOK_SECRET and CELERIS_WEBHOOK_PORT in the repository's .env (gitignored) or the environment.")
 			os.Exit(1)
 		}
 	}
@@ -91,6 +88,15 @@ func websocketURL() string {
 	return os.Getenv("CELERIS_WS_URL")
 } // end function websocketURL
 
+// httpBaseURL is the HTTP side of CELERIS_WS_URL, for the HTTP publish.
+func httpBaseURL() string {
+	if strings.HasPrefix(websocketURL(), "wss:") {
+		return "https:" + strings.TrimPrefix(websocketURL(), "wss:")
+	}
+
+	return "http:" + strings.TrimPrefix(websocketURL(), "ws:")
+} // end function httpBaseURL
+
 func uniqueChannelReference(label string) string {
 	return "goqual-server-" + label + "-" + strconv.FormatInt(time.Now().UnixMilli(), 10) + "-" + strconv.FormatInt(channelCounter.Add(1), 10)
 } // end function uniqueChannelReference
@@ -123,7 +129,7 @@ func qualificationClient(t *testing.T, options celerisserver.SignerOptions, clai
 		t.Fatal(err)
 	}
 
-	client, err := celeris.NewClient(celeris.ClientOptions{CredentialProvider: provider, BaseURL: websocketURL(), AllowInsecureLoopback: true})
+	client, err := celeris.NewClient(celeris.ClientOptions{AppID: os.Getenv("CELERIS_APP_ID"), CredentialProvider: provider, BaseURL: websocketURL(), AllowInsecureLoopback: true})
 
 	if err != nil {
 		t.Fatal(err)
@@ -224,7 +230,8 @@ func nextMessage(t *testing.T, handle *celeris.Segment, predicate func(delivery)
 
 func serverErrorOfType(errorType celeris.ServerErrorType) func(error) bool {
 	return func(err error) bool {
-		serverError, ok := errors.AsType[*celeris.ServerError](err)
+		var serverError *celeris.ServerError
+		ok := errors.As(err, &serverError)
 
 		return ok && serverError.Type == errorType
 	}

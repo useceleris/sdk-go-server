@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	celeris "github.com/useceleris/sdk-go-client"
+	celeris "github.com/useceleris/sdk-go-client/v2"
 )
 
 func scopedClaims() Claims {
@@ -31,7 +31,8 @@ func fixedSigner(t *testing.T, clock func() time.Time) *Signer {
 func assertConfiguration(t *testing.T, err error, message string) {
 	t.Helper()
 
-	sdkError, ok := errors.AsType[*celeris.Error](err)
+	var sdkError *celeris.Error
+	ok := errors.As(err, &sdkError)
 
 	if !ok || sdkError.Code != celeris.ErrConfiguration {
 		t.Fatalf("got %v, want a configuration error", err)

@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	celeris "github.com/useceleris/sdk-go-client"
-	celerisserver "github.com/useceleris/sdk-go-server"
+	celeris "github.com/useceleris/sdk-go-client/v2"
+	celerisserver "github.com/useceleris/sdk-go-server/v2"
 )
 
 func TestConnectsWithServerSignedCredentials(t *testing.T) {
@@ -50,12 +50,12 @@ func TestRejectsAWrongSecretAndAnUnknownClientAsTransport(t *testing.T) {
 	}
 } // end function TestRejectsAWrongSecretAndAnUnknownClientAsTransport
 
-// D-001: the server accepts up to the observed 60-minute window against a
-// documented 60-second intent; recorded, not relied upon.
-func TestRejectsExpiredAndFutureClocksInsideTheObservedWindow(t *testing.T) {
+// D-001: the server accepts a signed timestamp that is at most 60 seconds old
+// and not in the future.
+func TestRejectsTimestampsOutsideTheSixtySecondWindow(t *testing.T) {
 	reference := uniqueChannelReference("window")
 
-	for _, offset := range []time.Duration{-61 * time.Minute, 5 * time.Minute} {
+	for _, offset := range []time.Duration{-61 * time.Second, -59 * time.Minute, 5 * time.Minute} {
 		options := signerOptions()
 		options.Clock = func() time.Time { return time.Now().Add(offset) }
 		channel := newChannel(t, qualificationClient(t, options, fixedClaims(allPermissionClaims(reference))), reference)
@@ -66,13 +66,13 @@ func TestRejectsExpiredAndFutureClocksInsideTheObservedWindow(t *testing.T) {
 	}
 
 	options := signerOptions()
-	options.Clock = func() time.Time { return time.Now().Add(-59 * time.Minute) }
-	stale := newChannel(t, qualificationClient(t, options, fixedClaims(allPermissionClaims(reference))), reference)
+	options.Clock = func() time.Time { return time.Now().Add(-30 * time.Second) }
+	recent := newChannel(t, qualificationClient(t, options, fixedClaims(allPermissionClaims(reference))), reference)
 
-	if err := stale.Connect(t.Context()); err != nil {
+	if err := recent.Connect(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-} // end function TestRejectsExpiredAndFutureClocksInsideTheObservedWindow
+} // end function TestRejectsTimestampsOutsideTheSixtySecondWindow
 
 func TestEnforcesTheTokensChannelRestriction(t *testing.T) {
 	allowed := uniqueChannelReference("scope-allowed")
@@ -85,6 +85,8 @@ func TestEnforcesTheTokensChannelRestriction(t *testing.T) {
 	connectedChannel(t, allowed, fixedClaims(allPermissionClaims(allowed)))
 } // end function TestEnforcesTheTokensChannelRestriction
 
+// The message id is the caller's own, so this suite does not depend on how the
+// client generates ids; the client's own suite checks those.
 func TestRoundTripsAPayloadWithItsIDAndNoSelfEcho(t *testing.T) {
 	reference := uniqueChannelReference("msg")
 	claims := fixedClaims(allPermissionClaims(reference))
@@ -96,13 +98,15 @@ func TestRoundTripsAPayloadWithItsIDAndNoSelfEcho(t *testing.T) {
 	subscribe(t, segment(t, receiver, "chat"))
 	time.Sleep(1500 * time.Millisecond)
 
-	if err := segment(t, publisher, "chat").Publish(t.Context(), []byte("hello-서버")); err != nil {
+	messageID := reference + "_hello"
+
+	if err := segment(t, publisher, "chat").PublishWithMessageID(t.Context(), []byte("hello-서버"), messageID); err != nil {
 		t.Fatal(err)
 	}
 
 	message := nextMessage(t, segment(t, receiver, "chat"), func(delivery) bool { return true }, "cross-connection delivery", 15*time.Second)
 
-	if !generatedMessageID.MatchString(message.metadata.MessageID) || string(message.payload) != "hello-서버" {
+	if message.metadata.MessageID != messageID || string(message.payload) != "hello-서버" {
 		t.Fatalf("delivery %+v", message)
 	}
 
@@ -143,7 +147,8 @@ func TestDeniesAReadOnlyRestrictedSegmentsPublish(t *testing.T) {
 
 	denial := waitFor(t, readOnly.Events().OnError, serverErrorOfType(celeris.PermissionDeniedError), "the PermissionDeniedError frame", 15*time.Second)
 
-	serverError, ok := errors.AsType[*celeris.ServerError](denial)
+	var serverError *celeris.ServerError
+	ok := errors.As(denial, &serverError)
 
 	if !ok || serverError.SubType != "PUB" || serverError.Resource != "chat" || readOnly.State() != celeris.StateConnected {
 		t.Fatalf("denial %v", denial)

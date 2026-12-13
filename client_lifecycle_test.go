@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	celeris "github.com/useceleris/sdk-go-client"
+	celeris "github.com/useceleris/sdk-go-client/v2"
 )
 
 // These tests drive the real client with the provider, against an in-process
@@ -54,6 +54,7 @@ func lifecycleChannel(t *testing.T, server *httptest.Server, claims ClaimsFunc) 
 	}
 
 	client, err := celeris.NewClient(celeris.ClientOptions{
+		AppID:                 "app_0123456789abcdef0123456789abcdef",
 		CredentialProvider:    provider,
 		BaseURL:               "ws" + strings.TrimPrefix(server.URL, "http"),
 		AllowInsecureLoopback: true,

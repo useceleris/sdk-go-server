@@ -3,7 +3,7 @@ package celerisserver
 import (
 	"context"
 
-	celeris "github.com/useceleris/sdk-go-client"
+	celeris "github.com/useceleris/sdk-go-client/v2"
 )
 
 // ClaimsFunc decides the claims for one connection attempt. It is

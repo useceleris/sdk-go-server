@@ -15,12 +15,12 @@ import (
 	"testing"
 	"time"
 
-	celeris "github.com/useceleris/sdk-go-client"
+	celeris "github.com/useceleris/sdk-go-client/v2"
 )
 
 // exampleEnvironment is the environment for go run in the repository root.
-// It drops GOWORK, so a local workspace can stand in for a client version
-// that is not published yet.
+// It drops GOWORK, so a local workspace can stand in for a client change
+// that is not released.
 func exampleEnvironment(extra ...string) []string {
 	var environment []string
 
@@ -155,6 +155,7 @@ func TestMintsCredentialsThroughTheEndpointAndConnectsWithThem(t *testing.T) {
 	}
 
 	client, err := celeris.NewClient(celeris.ClientOptions{
+		AppID:                 os.Getenv("CELERIS_APP_ID"),
 		CredentialProvider:    func(context.Context, celeris.CredentialRequest) (celeris.Credentials, error) { return credentials, nil },
 		BaseURL:               websocketURL(),
 		AllowInsecureLoopback: true,

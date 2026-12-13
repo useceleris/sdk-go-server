@@ -14,7 +14,7 @@ import (
 	"slices"
 	"time"
 
-	celerisserver "github.com/useceleris/sdk-go-server"
+	celerisserver "github.com/useceleris/sdk-go-server/v2"
 )
 
 type user struct {
