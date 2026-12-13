@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	celeris "github.com/useceleris/sdk-go-client"
+	celeris "github.com/useceleris/sdk-go-client/v2"
 )
 
 // countingSigner signs with a clock that counts its reads, so a test can tell

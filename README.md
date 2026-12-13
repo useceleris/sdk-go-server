@@ -1,6 +1,6 @@
 # Celeris Go server
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/useceleris/sdk-go-server.svg)](https://pkg.go.dev/github.com/useceleris/sdk-go-server)
+[![Go Reference](https://pkg.go.dev/badge/github.com/useceleris/sdk-go-server/v2.svg)](https://pkg.go.dev/github.com/useceleris/sdk-go-server/v2)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 Mints Celeris credentials on a trusted server, sends messages over HTTP from it, and verifies the webhook deliveries that it receives. Your server authenticates its user, decides what they may do, and signs those claims; clients connect with the result through [sdk-go-client](https://github.com/useceleris/sdk-go-client) or any other Celeris SDK.
@@ -16,7 +16,7 @@ A trusted backend that consumes realtime itself skips the endpoint and signs its
 ## Install
 
 ```sh
-go get github.com/useceleris/sdk-go-server
+go get github.com/useceleris/sdk-go-server/v2
 ```
 
 Go 1.25 or newer. The package name is `celerisserver`. It requires the client module for the credential types and errors, never the other way round. It signs and publishes with the standard library only.
@@ -247,22 +247,22 @@ Releases follow semantic versioning. Before v1.0.0, a minor release may change t
 
 ## More documentation
 
-- [Package reference](https://pkg.go.dev/github.com/useceleris/sdk-go-server), with runnable examples
+- [Package reference](https://pkg.go.dev/github.com/useceleris/sdk-go-server/v2), with runnable examples
 - [Go server guide](https://useceleris.com/docs/sdks/go/server) and [Go server API reference](https://useceleris.com/docs/api-reference/go-server)
 - [Authentication](https://useceleris.com/docs/getting-started/authentication), for how credentials work across SDKs
 
 ## Development
 
-The released client has no `AppID` option. Until the client release that has it, this module builds only against a local client checkout that has `AppID`, through a `go.work` file in the folder that holds the two checkouts:
+The client version that `go.mod` requires, `v2.0.0`, is not published yet. Until it is, this module builds only against a local client checkout, through a `go.work` file in the folder that holds the two checkouts:
 
 ```sh
 git clone https://github.com/useceleris/sdk-go-client
 git clone https://github.com/useceleris/sdk-go-server
 go work init ./sdk-go-client ./sdk-go-server
-go work edit -replace github.com/useceleris/sdk-go-client@v1.1.0=./sdk-go-client
+go work edit -replace github.com/useceleris/sdk-go-client/v2@v2.0.0=./sdk-go-client
 ```
 
-The `replace` line is necessary on Go 1.25 and 1.26, because the client version that `go.mod` requires needs Go 1.27. Made with Go 1.25.14, the `go.work` file is then:
+Made with Go 1.25.14, the `go.work` file is then:
 
 ```text
 go 1.25.14
@@ -272,7 +272,7 @@ use (
 	./sdk-go-server
 )
 
-replace github.com/useceleris/sdk-go-client v1.1.0 => ./sdk-go-client
+replace github.com/useceleris/sdk-go-client/v2 v2.0.0 => ./sdk-go-client
 ```
 
 Do not commit it. The live module has its own `replace` lines, so `make live` runs it with `GOWORK=off`.

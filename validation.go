@@ -8,7 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	celeris "github.com/useceleris/sdk-go-client"
+	celeris "github.com/useceleris/sdk-go-client/v2"
 )
 
 // Every string that is signed must be valid UTF-8, so the signed bytes are

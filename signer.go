@@ -10,7 +10,7 @@ import (
 	"log/slog"
 	"time"
 
-	celeris "github.com/useceleris/sdk-go-client"
+	celeris "github.com/useceleris/sdk-go-client/v2"
 )
 
 // SignerOptions configures a [Signer]. They hold the signing secret, so fmt

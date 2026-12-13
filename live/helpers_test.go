@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	celeris "github.com/useceleris/sdk-go-client"
-	celerisserver "github.com/useceleris/sdk-go-server"
+	celeris "github.com/useceleris/sdk-go-client/v2"
+	celerisserver "github.com/useceleris/sdk-go-server/v2"
 )
 
 var channelCounter atomic.Int64
