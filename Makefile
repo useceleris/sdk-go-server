@@ -3,8 +3,8 @@
 #   make check   formatting, vet, lint, vulnerabilities, tidiness and the unit suites
 #   make live    the acceptance suites against a real Celeris stack, from .env
 #
-# Releasing is pushing a version tag, after the client version it requires is
-# published; nothing here does it.
+# The Release workflow makes the version tag, after the client version that
+# go.mod requires is released; see docs/release.md.
 
 GOLANGCI_LINT := github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0
 GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.8.0
